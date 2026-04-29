@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ตารางลูกค้า (Guest/User)
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  password     String // เพิ่มช่องเก็บรหัสผ่าน (ที่เข้ารหัสแล้ว)
+  role         String        @default("CUSTOMER")
+  phone        String?
+  reservations Reservation[]
+  createdAt    DateTime      @default(now())
+}
+
+// ตารางประเภทห้อง (เช่น Deluxe, Suite, Standard)
+model RoomType {
+  id            Int     @id @default(autoincrement())
+  title         String // เช่น "Deluxe Ocean View"
+  description   String?
+  pricePerNight Float // ราคาต่อคืน
+  capacity      Int // พักได้กี่คน
+  rooms         Room[]
+}
+
+// ตารางห้องพักแต่ละห้อง (Physical Rooms)
+model Room {
+  id           Int           @id @default(autoincrement())
+  roomNumber   String        @unique // เช่น "101", "A205"
+  roomTypeId   Int
+  roomType     RoomType      @relation(fields: [roomTypeId], references: [id])
+  status       String        @default("AVAILABLE") // AVAILABLE, OCCUPIED, CLEANING
+  reservations Reservation[]
+}
+
+// ตารางการจอง (Booking)
+model Reservation {
+  id           Int      @id @default(autoincrement())
+  checkInDate  DateTime
+  checkOutDate DateTime
+  totalPrice   Float // ราคาสุทธิที่คำนวณแล้ว
+  status       String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED, CHECKED_IN
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+
+  roomId Int
+  room   Room @relation(fields: [roomId], references: [id])
+
+  createdAt DateTime @default(now())
+}
